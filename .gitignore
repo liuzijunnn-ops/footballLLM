@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+*.egg
+
+# 环境
+.venv/
+env/
+
+# 数据产物（太大，且可通过脚本重新生成）
+data/processed/
+data/synthetic/
+results/
+
+# 模型
+*.pkl
+*.bin
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+
+# 日志
+*.log

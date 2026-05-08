@@ -1,0 +1,144 @@
+# SHAPLoop 配置文件
+
+# ============================================================
+# 路径
+# ============================================================
+paths:
+  data_dir: "data"
+  raw_data: "dataset/data.csv"
+  processed_dir: "data/processed"
+  synthetic_dir: "data/synthetic"
+  results_dir: "results"
+
+# ============================================================
+# 数据
+# ============================================================
+data:
+  n_samples: 800
+  n_features: 18
+  target: "Injury_Next_Season"
+  categorical_features:
+    - "Position"
+    - "Warmup_Routine_Adherence"
+  numeric_features:
+    - "Age"
+    - "Height_cm"
+    - "Weight_kg"
+    - "Training_Hours_Per_Week"
+    - "Matches_Played_Past_Season"
+    - "Previous_Injury_Count"
+    - "Knee_Strength_Score"
+    - "Hamstring_Flexibility"
+    - "Reaction_Time_ms"
+    - "Balance_Test_Score"
+    - "Sprint_Speed_10m_s"
+    - "Agility_Score"
+    - "Sleep_Hours_Per_Night"
+    - "Stress_Level_Score"
+    - "Nutrition_Quality_Score"
+    - "BMI"
+  drop_features:
+    - "Height_cm"
+    - "Weight_kg"   # BMI 已编码体重/身高信息
+  split:
+    train_ratio: 0.6
+    val_ratio: 0.2
+    test_ratio: 0.2
+    stratify: true
+  scaler: "robust"   # RobustScaler
+
+# ============================================================
+# LLM 生成器
+# ============================================================
+llm:
+  model_name: "/home/scnu_tky_12/models/Qwen2.5-7B-Instruct"
+  backend: "vllm"
+  gpu: 2
+  max_tokens: 6144
+  temperature: 1.0
+  top_p: 0.95
+  tensor_parallel_size: 1
+  max_model_len: 8192
+
+# ============================================================
+# 分类器
+# ============================================================
+classifier:
+  name: "xgboost"
+  params:
+    n_estimators: 200
+    max_depth: 6
+    learning_rate: 0.1
+    subsample: 0.8
+    colsample_bytree: 0.8
+    random_state: 42
+    eval_metric: "logloss"
+    early_stopping_rounds: 20
+
+# ============================================================
+# SHAP
+# ============================================================
+shap:
+  method: "tree"          # TreeSHAP for XGBoost
+  background_samples: 100  # 背景样本数
+  n_samples: 160           # 解释样本数 (test set)
+
+# ============================================================
+# SHAPLoop 主循环
+# ============================================================
+shap_loop:
+  max_rounds: 5
+  early_stopping_patience: 2
+  convergence_threshold: 0.02   # |Δρ| < 0.02 认为收敛
+  seeds: [42, 123, 456]
+  feedback_granularity: "full"  # ranking | feature | full
+  feedback_format: "natural"    # natural | json | mixed
+  n_generate: 480               # 每轮生成样本数 (1x)
+  protocols: ["P1"]             # P1: Syn→Real, P2: Real+Syn
+
+# ============================================================
+# 合成比例 (消融 A3)
+# ============================================================
+synthesis_ratios:
+  main: 1.0      # 主实验默认比例
+  ablation: [0.5, 1.0, 2.0, 3.0]
+
+# ============================================================
+# 消融配置
+# ============================================================
+ablation:
+  feedback_granularity:
+    - "ranking"      # A1: 仅排名
+    - "feature"      # A1: 排名+单特征
+    - "full"         # A1: 排名+单特征+交互
+  feedback_format:
+    - "natural"      # A2: 自然语言
+    - "json"         # A2: 结构化JSON
+    - "mixed"        # A2: 混合
+  temperature: [0.3, 0.7, 1.0, 1.3]  # A4
+  ratios: [0.5, 1.0, 2.0, 3.0]       # A3
+
+# ============================================================
+# 基线
+# ============================================================
+baselines:
+  ctgan:
+    epochs: 300
+    batch_size: 500
+  tvae:
+    epochs: 300
+    batch_size: 500
+  bootstrap:
+    n_samples: 480
+
+# ============================================================
+# 随机种子
+# ============================================================
+seed: 42
+
+# ============================================================
+# 日志
+# ============================================================
+logging:
+  level: "INFO"
+  format: "%(asctime)s [%(levelname)s] %(message)s"
